@@ -12,6 +12,19 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 </style>
 <!-- YouTube Playables SDK はゲームのコードより先に読み込む（必須要件） -->
 <script src="https://www.youtube.com/game_api/v1"></script>
+<script>
+// Outside YouTube (this web page), keep what the game has learned in this browser. Nothing is sent anywhere.
+if (!window.ytgame?.IN_PLAYABLES_ENV) {
+  const KEY = 'bee-pounce-for-cats';
+  window.ytgame = {
+    game: { loadData: async () => localStorage.getItem(KEY) || '', saveData: async (s) => localStorage.setItem(KEY, s) },
+    system: {
+      onPause(f) { document.addEventListener('visibilitychange', () => document.hidden && f()); addEventListener('pagehide', f); },
+      onResume(f) { document.addEventListener('visibilitychange', () => document.hidden || f()); addEventListener('pageshow', f); },
+    },
+  };
+}
+</script>
 </head>
 <body>
 <canvas id="stage" role="img" aria-label="A fluffy bee walking on a white screen"></canvas>
