@@ -416,4 +416,5 @@
   resume(); load();
   requestAnimationFrame(() => { yt?.game?.firstFrameReady?.(); yt?.game?.gameReady?.(); });
 
+  window.beeGame = { bug, version: '18116667' }; // read by log.js
 })();
