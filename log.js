@@ -4,6 +4,7 @@
   'use strict';
   const g = window.beeGame;
   if (!g || window.ytgame?.IN_PLAYABLES_ENV || navigator.webdriver || navigator.globalPrivacyControl) return;
+  addEventListener('hashchange', () => /log=(on|off)/.test(location.hash) && location.reload());
   const URL_ = 'https://firestore.googleapis.com/v1/projects/bee-pounce-for-cats/databases/(default)/documents/plays?documentId=';
   const ME = 'bee-pounce-player', QUEUE = 'bee-pounce-unsent', SAVED = 'bee-pounce-for-cats';
   const id = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -16,16 +17,18 @@
   const at = () => Math.round(seconds * 10) / 10;
   const L = () => Math.min(84, Math.max(44, Math.min(innerWidth, innerHeight) * 0.12));
 
+  const off = () => { try { return localStorage.getItem('bee-pounce-log') === 'off'; } catch { return true; } }; // may change in another tab
   function pack() { // move what happened into the queue
+    if (off()) { events = []; return; }
     if (n && !events.some((e) => 'pcb'.includes(e[1]))) { events = []; return; } // nobody is playing
     const f = { user: { stringValue: me.id }, play: { stringValue: play }, n: { integerValue: String(n) }, ver: { stringValue: g.version }, when: { integerValue: String(Date.now()) }, sec: { integerValue: String(Math.round(seconds)) }, events: { stringValue: JSON.stringify(events) } };
-    if (!n) Object.assign(f, { w: { integerValue: String(innerWidth) }, h: { integerValue: String(innerHeight) }, visits: { integerValue: String(me.visits) }, saved: { stringValue: saved } });
+    if (!n) Object.assign(f, { w: { integerValue: String(Math.max(1, innerWidth)) }, h: { integerValue: String(Math.max(1, innerHeight)) }, visits: { integerValue: String(me.visits) }, saved: { stringValue: saved } });
     const q = read(); q.push({ id: `${play}_${n}`, fields: f }); write(q); n++; events = [];
   }
   async function send() {
-    if (busy) return; busy = true;
+    if (busy || off()) return; busy = true;
     try {
-      for (let q = read(); q.length; q = read()) {
+      for (let q = read(); q.length && !off(); q = read()) {
         const { id: doc, fields } = q[0];
         const r = await fetch(URL_ + doc, { method: 'POST', body: JSON.stringify({ fields }), keepalive: true, signal: AbortSignal.timeout?.(15000) });
         if (!r.ok && ![400, 403, 409].includes(r.status)) break; // try again later; 409 = already stored, 400/403 = never accepted
