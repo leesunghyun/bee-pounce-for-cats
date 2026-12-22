@@ -35,7 +35,7 @@
     const weight = keys.map((k) => prior[k] * clamp((score(k) / mean) ** 2, 0.3, 3));
     let x = rnd() * weight.reduce((a, b) => a + b, 0), pick = keys[keys.length - 1];
     for (let i = 0; i < keys.length; i++) { x -= weight[i]; if (x <= 0) { pick = keys[i]; break; } }
-    const awake = sinceTouch < 40 && now.swats > 0; // 고양이가 놀고 있을 때만 배운다
+    const awake = clock - lastNear < 40; // 고양이가 벌을 노리고 있을 때만 배운다
     if (awake) {
       arms[pick][0]++; recent.push({ group, pick, at: clock });
       if (arms[pick][0] > 80) for (const k in arms) arms[k] = arms[k].map((n) => n / 2); // 오래된 반응은 천천히 잊는다
@@ -50,7 +50,7 @@
 
   let W = 0, H = 0, L = 50; // L: 몸길이
   let clock = 0;
-  let missStreak = 0, catchStreak = 0, sinceTouch = 0;
+  let missStreak = 0, catchStreak = 0, sinceTouch = 0, lastNear = -99; // lastNear: 벌 가까이를 친 마지막 시각
   let level = 0; // 0 보통 ~ 1 잘 잡는 고양이. 잡으면 오르고 놓치거나 쉬면 내려간다
   const struggling = () => missStreak >= 5; // 계속 놓치는 고양이에게는 확실히 잡을 기회를 준다
 
@@ -204,21 +204,23 @@
   function bat(px, py, size) {
     const dx = bug.x - px, dy = bug.y - py, d = Math.hypot(dx, dy);
     if (bug.age < 0.25 || clock - lastBat < 0.12 || bug.bats >= 12 || bug.alpha < 0.5) return;
-    if (d > Math.max(30, L * 0.62) + Math.min(size / 2, 95)) return;
+    if (d > L * 1.6 + Math.min(size / 2, 95)) return; // 잡은 벌은 조금 빗나가도 굴러간다
     lastBat = clock; bug.bats++; now.bats++; bug.age = Math.min(bug.age, 0.6);
     const a = d < 4 ? rand(0, TAU) : Math.atan2(dy, dx) + rand(-0.3, 0.3), v = rand(7, 10) * L;
     bug.vx = Math.cos(a) * v; bug.vy = Math.sin(a) * v; bug.roll = (rnd() < 0.5 ? -1 : 1) * rand(12, 20);
   }
   let lastSwat = -1;
+  const NEAR = 3; // 벌에서 몸길이 3배 안쪽만 벌을 노린 앞발질로 본다(고양이 기록 2회: 그보다 먼 27번은 한 번도 못 잡음)
   function paw(px, py, size, down) {
+    const d = Math.hypot(px - bug.x, py - bug.y), near = d < NEAR * L;
     if (down) {
-      sinceTouch = 0;
-      if (clock - lastSwat > 0.15) { now.swats++; now.last = now.seconds; if (alive()) reward(); }
+      sinceTouch = 0; if (near) lastNear = clock;
+      if (clock - lastSwat > 0.15) { now.swats++; now.last = now.seconds; }
+      if (near && alive()) reward();
       lastSwat = clock;
     }
     if (bug.state === 'caught') return bat(px, py, size);
     if (!alive() || offscreen(0)) return; // 화면 밖에서는 잡히는 모습이 안 보이므로 판정하지 않는다
-    const d = Math.hypot(px - bug.x, py - bug.y);
     const reach = Math.max(30, L * 0.62) + Math.min(size / 2, 95) + (struggling() ? L * 0.7 : missStreak >= 3 ? L * 0.25 : 0);
     if (d <= reach) {
       missStreak = 0; catchStreak++; now.catches++; 
@@ -227,14 +229,13 @@
       bug.speed = 0; bug.hitDir = bug.dir;
       bug.vx = bug.vy = bug.roll = bug.bats = 0;
       go('caught', 9);
-    } else if (down) {
+    } else if (down && near) {
       if (clock - lastMiss > 0.15) { missStreak++; level = Math.max(0, level - 0.25); } // 발가락 여러 개가 함께 닿아도 한 번으로 센다
       lastMiss = clock; catchStreak = 0;
-      if (d < 4.5 * L) flee(px, py);
-      else if (bug.state === 'pause' || bug.state === 'lure') {
-        bug.face = bug.dir + clamp(turn(bug.dir, Math.atan2(bug.y - py, bug.x - px)), -0.9, 0.9);
-        go('flinch', rand(0.35, 0.7));
-      }
+      flee(px, py);
+    } else if (down && (bug.state === 'pause' || bug.state === 'lure')) {
+      bug.face = bug.dir + clamp(turn(bug.dir, Math.atan2(bug.y - py, bug.x - px)), -0.9, 0.9);
+      go('flinch', rand(0.35, 0.7));
     }
   }
   let paused = false;
@@ -416,5 +417,5 @@
   resume(); load();
   requestAnimationFrame(() => { yt?.game?.firstFrameReady?.(); yt?.game?.gameReady?.(); });
 
-  window.beeGame = { bug, version: '18116667' }; // read by log.js
+  window.beeGame = { bug, version: '989291a1' }; // read by log.js
 })();

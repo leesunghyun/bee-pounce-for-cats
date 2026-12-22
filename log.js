@@ -1,4 +1,4 @@
-// Anonymous play log for improving the game (this web page only; never inside YouTube).
+// Play log (no names) for improving the game (this web page only; never inside YouTube).
 // Sends: a random browser number (to count players), paw taps, catches and bee movements. No name, email, location or device ID.
 (() => {
   'use strict';

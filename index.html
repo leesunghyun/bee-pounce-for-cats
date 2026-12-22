@@ -13,7 +13,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <!-- YouTube Playables SDK はゲームのコードより先に読み込む（必須要件） -->
 <script src="https://www.youtube.com/game_api/v1"></script>
 <script>
-// Outside YouTube (this web page), keep what the game has learned in this browser. log.js sends an anonymous play log (see README.md).
+// Outside YouTube (this web page), keep what the game has learned in this browser. log.js sends a play log without names (see README.md).
 if (!window.ytgame?.IN_PLAYABLES_ENV) {
   const KEY = 'bee-pounce-for-cats';
   window.ytgame = {
