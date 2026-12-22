@@ -20,7 +20,7 @@
   const off = () => { try { return localStorage.getItem('bee-pounce-log') === 'off'; } catch { return true; } }; // may change in another tab
   function pack() { // move what happened into the queue
     if (off()) { events = []; return; }
-    if (n && !events.some((e) => 'pcb'.includes(e[1]))) { events = []; return; } // nobody is playing
+    if (n && !events.some((e) => 'pcba'.includes(e[1]))) { events = []; return; } // nobody is playing
     const f = { user: { stringValue: me.id }, play: { stringValue: play }, n: { integerValue: String(n) }, ver: { stringValue: g.version }, when: { integerValue: String(Date.now()) }, sec: { integerValue: String(Math.round(seconds)) }, events: { stringValue: JSON.stringify(events) } };
     if (!n) Object.assign(f, { w: { integerValue: String(Math.max(1, innerWidth)) }, h: { integerValue: String(Math.max(1, innerHeight)) }, visits: { integerValue: String(me.visits) }, saved: { stringValue: saved } });
     const q = read(); q.push({ id: `${play}_${n}`, fields: f }); write(q); n++; events = [];
@@ -43,6 +43,7 @@
     events.push([at(), 'p', Math.round(e.clientX / innerWidth * 100), Math.round(e.clientY / innerHeight * 100), Math.round(Math.hypot(e.clientX - b.x, e.clientY - b.y) / L() * 10) / 10, b.state]);
     if (events.length > 300) pack();
   }, true);
+  addEventListener('bee-call', (e) => events.push([at(), 'a', ...e.detail])); // sound.js called the cat (or stayed silent for comparison)
   let state = g.bug.state, bats = 0;
   function watch(time) {
     requestAnimationFrame(watch); seconds += Math.min(0.5, Math.max(0, (time - last) / 1000)); last = time;
@@ -57,7 +58,7 @@
   const leave = () => { hiddenAt ||= Date.now(); pack(); send(); };
   const back = () => { // after a long break it is a new visit, even if the tab stayed open
     if (hiddenAt && Date.now() - hiddenAt > 30 * 60e3) {
-      play = id(); n = 0; seconds = 0; lastPaw = -99; events = []; me.visits++;
+      play = id(); n = 0; seconds = 0; lastPaw = -99; events = []; me.visits++; dispatchEvent(new Event('bee-visit')); // sound.js chooses again
       try { localStorage.setItem(ME, JSON.stringify(me)); saved = (localStorage.getItem(SAVED) || '').slice(0, 10000); } catch {}
       pack(); send();
     }
